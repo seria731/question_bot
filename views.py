@@ -36,7 +36,6 @@ class AnswerModal(discord.ui.Modal, title="質問への回答を入力"):
             await interaction.response.send_message("❌ 質問回答チャンネルが見つかりません。`/setup` をやり直してください。", ephemeral=True)
             return
 
-        # 2枚目の画像と同じデザイン（普通のテキストメッセージ）
         post_content = (
             f"@everyone\n"
             f"📢 **{self.nickname}さん、回答しました！**\n\n"
@@ -46,7 +45,6 @@ class AnswerModal(discord.ui.Modal, title="質問への回答を入力"):
             f"{self.answer_input.value}"
         )
 
-        # フォーラムチャンネルの場合：新しいスレッド（投稿）を作成する
         if isinstance(answer_channel, discord.ForumChannel):
             clean_q = self.question.replace("\n", " ")[:90]
             thread_title = f"【Q&A】{clean_q}"
@@ -54,7 +52,6 @@ class AnswerModal(discord.ui.Modal, title="質問への回答を入力"):
         else:
             await answer_channel.send(content=post_content)
 
-        # 管理チャンネル側のメッセージを更新（回答済みに変更・ボタン消去）
         if self.original_message:
             updated_content = (
                 f"{self.original_message.content}\n\n"
@@ -63,7 +60,7 @@ class AnswerModal(discord.ui.Modal, title="質問への回答を入力"):
             )
             await self.original_message.edit(content=updated_content, view=None)
 
-       await interaction.response.defer(ephemeral=True)
+        await interaction.response.defer(ephemeral=True)
         await interaction.delete_original_response()
 
 class AdminAnswerView(discord.ui.View):
@@ -78,7 +75,6 @@ class AdminAnswerView(discord.ui.View):
             await interaction.response.send_message("❌ 先に `/setup` でチャンネルを設定してください。", ephemeral=True)
             return
 
-        # メッセージ本文からニックネームと質問内容を取り出す
         text = interaction.message.content
         match = re.search(r"\*\*ニックネーム：\*\*\s*(.+?)\n\*\*質問内容：\*\*\n([\s\S]+)", text)
         if not match:
@@ -127,7 +123,6 @@ class QuestionModal(discord.ui.Modal, title="質問フォーム"):
         nickname = self.nickname_input.value
         question = self.question_input.value
 
-        # 3枚目の画像と同じデザイン（普通のテキストメッセージ）
         admin_content = (
             f"@everyone\n"
             f"📩 **新しい質問が届きました！**\n"
@@ -137,6 +132,7 @@ class QuestionModal(discord.ui.Modal, title="質問フォーム"):
         )
 
         await admin_channel.send(content=admin_content, view=AdminAnswerView())
+
         await interaction.response.defer(ephemeral=True)
         await interaction.delete_original_response()
 
