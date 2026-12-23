@@ -37,6 +37,7 @@ class AnswerModal(discord.ui.Modal, title="質問への回答を入力"):
             return
 
         post_content = (
+            f"@everyone\n"
             f"📢 **{self.nickname}さん、回答しました！**\n\n"
             f"**【質問内容】**\n"
             f"{self.question}\n\n"
@@ -60,7 +61,8 @@ class AnswerModal(discord.ui.Modal, title="質問への回答を入力"):
             await self.original_message.edit(content=updated_content, view=None)
 
         await interaction.response.defer(ephemeral=True)
-        await interaction.delete_original_response()
+        msg = await interaction.followup.send("送信完了", ephemeral=True, wait=True)
+        await msg.delete()
 
 class AdminAnswerView(discord.ui.View):
     def __init__(self):
@@ -133,7 +135,8 @@ class QuestionModal(discord.ui.Modal, title="質問フォーム"):
         await admin_channel.send(content=admin_content, view=AdminAnswerView())
 
         await interaction.response.defer(ephemeral=True)
-        await interaction.delete_original_response()
+        msg = await interaction.followup.send("送信完了", ephemeral=True, wait=True)
+        await msg.delete()
 
 class AskButtonView(discord.ui.View):
     def __init__(self):
