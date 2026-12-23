@@ -35,12 +35,10 @@ async def question_cmd(interaction: discord.Interaction):
         await interaction.response.send_message("⚠️ 先に `/setup` でチャンネル設定を行ってください。", ephemeral=True)
         return
 
-    embed = discord.Embed(
-        title="📮 質問受付窓口",
-        description="下の「質問する」ボタンから、ニックネームと質問内容を送ることができます。",
-        color=discord.Color.blue()
+    await interaction.channel.send(
+        content="質問がある方は、下の「質問する」ボタンを押して送信してください！！",
+        view=AskButtonView()
     )
-    await interaction.channel.send(embed=embed, view=AskButtonView())
     await interaction.response.send_message("✅ 質問ボタンを設置しました！", ephemeral=True)
 
 async def health_check(request):
