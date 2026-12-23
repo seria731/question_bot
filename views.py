@@ -37,7 +37,6 @@ class AnswerModal(discord.ui.Modal, title="質問への回答を入力"):
             return
 
         post_content = (
-            f"@everyone\n"
             f"📢 **{self.nickname}さん、回答しました！**\n\n"
             f"**【質問内容】**\n"
             f"{self.question}\n\n"
