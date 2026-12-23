@@ -63,7 +63,7 @@ class AnswerModal(discord.ui.Modal, title="質問への回答を入力"):
             )
             await self.original_message.edit(content=updated_content, view=None)
 
-        await interaction.response.send_message("✅ 回答チャンネルに送信しました！", ephemeral=True)
+        await interaction.response.send_message()
 
 class AdminAnswerView(discord.ui.View):
     def __init__(self):
@@ -136,7 +136,7 @@ class QuestionModal(discord.ui.Modal, title="質問フォーム"):
         )
 
         await admin_channel.send(content=admin_content, view=AdminAnswerView())
-        await interaction.response.send_message("✅ 質問を送信しました！回答をお待ちください。", ephemeral=True)
+        await interaction.response.send_message()
 
 class AskButtonView(discord.ui.View):
     def __init__(self):
