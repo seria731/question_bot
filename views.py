@@ -1,4 +1,5 @@
 import json
+import re
 import discord
 
 CONFIG_PREFIX = "QBOT_CONFIG:"
@@ -35,25 +36,32 @@ class AnswerModal(discord.ui.Modal, title="質問への回答を入力"):
             await interaction.response.send_message("❌ 質問回答チャンネルが見つかりません。`/setup` をやり直してください。", ephemeral=True)
             return
 
-        embed = discord.Embed(title="💡 質問への回答", color=discord.Color.green())
-        embed.add_field(name=f"📩 {self.nickname} さんからの質問", value=self.question, inline=False)
-        embed.add_field(name="💬 回答", value=self.answer_input.value, inline=False)
-        embed.set_footer(text=f"回答者: {interaction.user.display_name}")
+        # 2枚目の画像と同じデザイン（普通のテキストメッセージ）
+        post_content = (
+            f"@everyone\n"
+            f"📢 **{self.nickname}さん、回答しました！**\n\n"
+            f"**【質問内容】**\n"
+            f"{self.question}\n\n"
+            f"**【回答】**\n"
+            f"{self.answer_input.value}"
+        )
 
         # フォーラムチャンネルの場合：新しいスレッド（投稿）を作成する
         if isinstance(answer_channel, discord.ForumChannel):
             clean_q = self.question.replace("\n", " ")[:90]
             thread_title = f"【Q&A】{clean_q}"
-            await answer_channel.create_thread(name=thread_title, embed=embed)
+            await answer_channel.create_thread(name=thread_title, content=post_content)
         else:
-            # 通常のテキストチャンネルの場合
-            await answer_channel.send(embed=embed)
+            await answer_channel.send(content=post_content)
 
-        if self.original_message and self.original_message.embeds:
-            old_embed = self.original_message.embeds[0]
-            old_embed.color = discord.Color.light_grey()
-            old_embed.add_field(name="✅ 回答済み", value=self.answer_input.value, inline=False)
-            await self.original_message.edit(embed=old_embed, view=None)
+        # 管理チャンネル側のメッセージを更新（回答済みに変更・ボタン消去）
+        if self.original_message:
+            updated_content = (
+                f"{self.original_message.content}\n\n"
+                f"✅ **回答済み**\n"
+                f"{self.answer_input.value}"
+            )
+            await self.original_message.edit(content=updated_content, view=None)
 
         await interaction.response.send_message("✅ 回答チャンネルに送信しました！", ephemeral=True)
 
@@ -61,7 +69,7 @@ class AdminAnswerView(discord.ui.View):
     def __init__(self):
         super().__init__(timeout=None)
 
-    @discord.ui.button(label="回答する", style=discord.ButtonStyle.primary, custom_id="qbot:admin_answer_btn")
+    @discord.ui.button(label="回答する", style=discord.ButtonStyle.primary, emoji="📮", custom_id="qbot:admin_answer_btn")
     async def answer_button(self, interaction: discord.Interaction, button: discord.ui.Button):
         config = get_guild_config(interaction.guild)
         answer_ch_id = config.get("answer_id")
@@ -69,13 +77,15 @@ class AdminAnswerView(discord.ui.View):
             await interaction.response.send_message("❌ 先に `/setup` でチャンネルを設定してください。", ephemeral=True)
             return
 
-        if not interaction.message.embeds:
-            await interaction.response.send_message("❌ 質問データが見つかりません。", ephemeral=True)
+        # メッセージ本文からニックネームと質問内容を取り出す
+        text = interaction.message.content
+        match = re.search(r"\*\*ニックネーム：\*\*\s*(.+?)\n\*\*質問内容：\*\*\n([\s\S]+)", text)
+        if not match:
+            await interaction.response.send_message("❌ 質問データの読み取りに失敗しました。", ephemeral=True)
             return
 
-        embed = interaction.message.embeds[0]
-        nickname = embed.fields[0].value if len(embed.fields) > 0 else "匿名"
-        question = embed.fields[1].value if len(embed.fields) > 1 else ""
+        nickname = match.group(1).strip()
+        question = match.group(2).strip()
 
         modal = AnswerModal(
             nickname=nickname,
@@ -89,7 +99,7 @@ class QuestionModal(discord.ui.Modal, title="質問フォーム"):
     nickname_input = discord.ui.TextInput(
         label="ニックネーム",
         style=discord.TextStyle.short,
-        placeholder="例：名無しのリスナー",
+        placeholder="例：パンダ",
         required=True,
         max_length=50
     )
@@ -116,21 +126,23 @@ class QuestionModal(discord.ui.Modal, title="質問フォーム"):
         nickname = self.nickname_input.value
         question = self.question_input.value
 
-        embed = discord.Embed(
-            title=f"📬 {nickname} さんから質問がきました！",
-            color=discord.Color.orange()
+        # 3枚目の画像と同じデザイン（普通のテキストメッセージ）
+        admin_content = (
+            f"@everyone\n"
+            f"📩 **新しい質問が届きました！**\n"
+            f"**ニックネーム：** {nickname}\n"
+            f"**質問内容：**\n"
+            f"{question}"
         )
-        embed.add_field(name="ニックネーム", value=nickname, inline=False)
-        embed.add_field(name="質問内容", value=question, inline=False)
 
-        await admin_channel.send(embed=embed, view=AdminAnswerView())
+        await admin_channel.send(content=admin_content, view=AdminAnswerView())
         await interaction.response.send_message("✅ 質問を送信しました！回答をお待ちください。", ephemeral=True)
 
 class AskButtonView(discord.ui.View):
     def __init__(self):
         super().__init__(timeout=None)
 
-    @discord.ui.button(label="質問する", style=discord.ButtonStyle.success, emoji="✉️", custom_id="qbot:ask_btn")
+    @discord.ui.button(label="質問する", style=discord.ButtonStyle.primary, emoji="💬", custom_id="qbot:ask_btn")
     async def ask_button(self, interaction: discord.Interaction, button: discord.ui.Button):
         await interaction.response.send_modal(QuestionModal())
 
