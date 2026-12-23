@@ -1,4 +1,6 @@
 import os
+import asyncio
+from aiohttp import web
 import discord
 from discord import app_commands
 from discord.ext import commands
@@ -41,8 +43,25 @@ async def question_cmd(interaction: discord.Interaction):
     await interaction.channel.send(embed=embed, view=AskButtonView())
     await interaction.response.send_message("✅ 質問ボタンを設置しました！", ephemeral=True)
 
-if __name__ == "__main__":
+async def health_check(request):
+    return web.Response(text="Bot is alive!")
+
+async def start_web_server():
+    app = web.Application()
+    app.router.add_get("/", health_check)
+    runner = web.AppRunner(app)
+    await runner.setup()
+    port = int(os.environ.get("PORT", 8080))
+    site = web.TCPSite(runner, "0.0.0.0", port)
+    await site.start()
+
+async def main():
     token = os.environ.get("DISCORD_TOKEN")
     if not token:
         raise ValueError("環境変数 DISCORD_TOKEN が設定されていません。")
-    bot.run(token)
+    async with bot:
+        await start_web_server()
+        await bot.start(token)
+
+if __name__ == "__main__":
+    asyncio.run(main())
