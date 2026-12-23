@@ -52,14 +52,6 @@ class AnswerModal(discord.ui.Modal, title="質問への回答を入力"):
         else:
             await answer_channel.send(content=post_content)
 
-        if self.original_message:
-            updated_content = (
-                f"{self.original_message.content}\n\n"
-                f"✅ **回答済み**\n"
-                f"{self.answer_input.value}"
-            )
-            await self.original_message.edit(content=updated_content, view=None)
-
         await interaction.response.defer(ephemeral=True)
         msg = await interaction.followup.send("送信完了", ephemeral=True, wait=True)
         await msg.delete()
