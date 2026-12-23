@@ -40,7 +40,14 @@ class AnswerModal(discord.ui.Modal, title="質問への回答を入力"):
         embed.add_field(name="💬 回答", value=self.answer_input.value, inline=False)
         embed.set_footer(text=f"回答者: {interaction.user.display_name}")
 
-        await answer_channel.send(embed=embed)
+        # フォーラムチャンネルの場合：新しいスレッド（投稿）を作成する
+        if isinstance(answer_channel, discord.ForumChannel):
+            clean_q = self.question.replace("\n", " ")[:90]
+            thread_title = f"【Q&A】{clean_q}"
+            await answer_channel.create_thread(name=thread_title, embed=embed)
+        else:
+            # 通常のテキストチャンネルの場合
+            await answer_channel.send(embed=embed)
 
         if self.original_message and self.original_message.embeds:
             old_embed = self.original_message.embeds[0]
@@ -156,8 +163,8 @@ class SetupView(discord.ui.View):
 
     @discord.ui.select(
         cls=discord.ui.ChannelSelect,
-        channel_types=[discord.ChannelType.text],
-        placeholder="③ 質問回答チャンネルを選択",
+        channel_types=[discord.ChannelType.forum, discord.ChannelType.text],
+        placeholder="③ 質問回答チャンネル（フォーラム可）を選択",
         row=2
     )
     async def select_answer(self, interaction: discord.Interaction, select: discord.ui.ChannelSelect):
