@@ -6,7 +6,7 @@ from discord import app_commands
 from discord.ext import commands
 from views import get_guild_config, SetupView, AskButtonView, AdminAnswerView
 
-class QuestionBot(commands.Bot):
+class QuestionBot(commands.Bot): 
     def __init__(self):
         intents = discord.Intents.default()
         super().__init__(command_prefix="!", intents=intents)
