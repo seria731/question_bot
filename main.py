@@ -35,11 +35,13 @@ async def question_cmd(interaction: discord.Interaction):
         await interaction.response.send_message("⚠️ 先に `/setup` でチャンネル設定を行ってください。", ephemeral=True)
         return
 
+    await interaction.response.defer(ephemeral=True)
+    await interaction.delete_original_response()
+
     await interaction.channel.send(
         content="質問がある方は、下の「質問する」ボタンを押して送信してください！！",
         view=AskButtonView()
     )
-    await interaction.response.send_message("✅ 質問ボタンを設置しました！", ephemeral=True)
 
 async def health_check(request):
     return web.Response(text="Bot is alive!")
